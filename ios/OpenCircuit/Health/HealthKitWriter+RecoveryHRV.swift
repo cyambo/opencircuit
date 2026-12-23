@@ -111,11 +111,16 @@ extension HealthKitWriter {
                                         recoveryHRVPending: { (try? store.pendingRecoveryHRVHealthSamples(device: device)) ?? [] },
                                         mirroredKinds: mirroredKinds, recoveryHRVType: recoveryHRVType,
                                         writesRegularHRV: writesRegularHRV)
-        if !plan.regular.isEmpty {
-            outcome.regular = await write(plan.regular, timeline: device)
+        let smooths = SpO2SmoothingDefaults.isOn()
+        let asRead = smooths ? plan.regular.filter { $0.kind != .spo2 } : plan.regular
+        if !asRead.isEmpty {
+            outcome.regular = await write(asRead, timeline: device)
             if !outcome.regular.written.isEmpty {
                 try? store.markHealthWritten(outcome.regular.written, device: device)   // advance ONLY for what actually saved
             }
+        }
+        if smooths {
+            await writeSmoothedSpO2(plan.regular, store: store, device: device, into: &outcome.regular)
         }
         if let type = recoveryHRVType, !plan.recoveryHRV.isEmpty {
             outcome.recoveryHRV = await write(plan.recoveryHRV, timeline: device) {

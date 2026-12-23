@@ -75,6 +75,9 @@ struct UserProfileSettingsView: View {
     @State private var healthPromptExhausted = false
     /// Decision 59c: the regular-HRV copy's switch, read by every flush (`RecoveryHRVDefaults`).
     @AppStorage(RecoveryHRVDefaults.writesRegularCopyKey) private var writesRegularHRV = true
+    @AppStorage(SpO2SmoothingDefaults.isOnKey) private var smoothsSpO2 = false
+    @AppStorage(SpO2SmoothingDefaults.minimumScoreKey)
+    private var spo2MinimumScore = SpO2ExportSmoothing.defaultMinimumScore
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var historicalReport: HealthKitHistoryInspector.Report?
@@ -395,6 +398,15 @@ struct UserProfileSettingsView: View {
                 if HealthKitWriter.isAvailable, RecoveryHRVCopy.showsSwitch(recoveryHRVType: health.recoveryHRVType) {
                     Toggle(RecoveryHRVCopy.switchTitle, isOn: $writesRegularHRV)
                     Text(RecoveryHRVCopy.switchFooter)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if HealthKitWriter.isAvailable {
+                    Toggle(SpO2SmoothingCopy.switchTitle, isOn: $smoothsSpO2)
+                    if smoothsSpO2 {
+                        Stepper(SpO2SmoothingCopy.minimumScore(spo2MinimumScore),
+                                value: $spo2MinimumScore, in: 0...10)
+                    }
+                    Text(SpO2SmoothingCopy.switchFooter)
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if HealthKitWriter.isAvailable {
