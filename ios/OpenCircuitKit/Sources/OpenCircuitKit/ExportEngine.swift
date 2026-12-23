@@ -215,6 +215,9 @@ public enum ExportEngine {
         public let timeZoneIdentifier: String
         public let timeZoneOffsetSeconds: Int
         public let timestampPolicy: String
+        /// Names of the data categories the user left out of this file. Their sections carry no
+        /// rows. Empty, and then not emitted at all, for a full export.
+        public let excludedData: [String]
 
         public init(schemaVersion: Int = ExportEngine.schemaVersion,
                     exportedAt: Date, rangeStart: Date, rangeEnd: Date,
@@ -226,7 +229,8 @@ public enum ExportEngine {
                     // zone this block DECLARES is by construction the zone the file PRINTS in.
                     timeZoneIdentifier: String = ExportEngine.localTimeZone.identifier,
                     timeZoneOffsetSeconds: Int = ExportEngine.localTimeZone.secondsFromGMT(),
-                    timestampPolicy: String = ExportEngine.timestampPolicyDescription) {
+                    timestampPolicy: String = ExportEngine.timestampPolicyDescription,
+                    excludedData: [String] = []) {
             self.schemaVersion = schemaVersion
             self.exportedAt = exportedAt
             self.rangeStart = rangeStart
@@ -242,6 +246,7 @@ public enum ExportEngine {
             self.timeZoneIdentifier = timeZoneIdentifier
             self.timeZoneOffsetSeconds = timeZoneOffsetSeconds
             self.timestampPolicy = timestampPolicy
+            self.excludedData = excludedData
         }
     }
 
@@ -704,7 +709,7 @@ public enum ExportEngine {
     /// `meta` object and `metadataCSV` can never name or order their fields differently — a
     /// consumer that reads one and joins on the other would otherwise silently mismatch.
     private static func metadataFields(_ m: ExportMetadata) -> [(String, Any)] {
-        [("schemaVersion", m.schemaVersion),
+        var fields: [(String, Any)] = [("schemaVersion", m.schemaVersion),
          ("exportedAt", offsetISO8601(m.exportedAt)),
          ("rangeStart", offsetISO8601(m.rangeStart)),
          ("rangeEnd", offsetISO8601(m.rangeEnd)),
@@ -719,6 +724,11 @@ public enum ExportEngine {
          ("timeZoneIdentifier", m.timeZoneIdentifier),
          ("timeZoneOffsetSeconds", m.timeZoneOffsetSeconds),
          ("timestampPolicy", m.timestampPolicy)]
+        if !m.excludedData.isEmpty {
+            // One string in both formats; `|` as in `unavailableFields`, so CSV needs no quoting.
+            fields.append(("excludedData", m.excludedData.joined(separator: "|")))
+        }
+        return fields
     }
 
     /// CSV for the export metadata block. Header: `field,value`; one row per metadata field, in

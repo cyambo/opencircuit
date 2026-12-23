@@ -185,6 +185,8 @@ struct ExportRingDataIntent: AppIntent {
             mode = .dateRange(start: start, end: end)
         }
 
+        // No `categories`: a shortcut always exports everything, so turning something off on the
+        // export screen never changes what an existing automation files.
         let outcome: ExportBuilder.Outcome
         do {
             outcome = try ExportBuilder.build(store: store, mode: mode, format: format.builderFormat)

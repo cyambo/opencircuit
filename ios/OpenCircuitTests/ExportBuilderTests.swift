@@ -70,6 +70,51 @@ final class ExportBuilderTests: XCTestCase {
             .map { $0.components(separatedBy: ",") }
     }
 
+    // MARK: - 0. Leaving data out
+
+    func testALeftOutCategoryKeepsItsSectionEmptyAndIsNamed() throws {
+        let store = try makeStore()
+        try save(night(from: 2, to: 10), to: store)
+        guard case .file(let payload) = try ExportBuilder.build(
+            store: store, mode: .dateRange(start: at(-24), end: at(24)), format: .csv,
+            categories: ExportCategory.all.subtracting([.sleep, .naps]), now: at(12))
+        else { return XCTFail("expected a file") }
+
+        let sections = payload.content.components(separatedBy: "\n\n")
+        XCTAssertTrue(sections[1].hasPrefix("night,asleepMin,"))
+        XCTAssertFalse(sections[1].contains("\n"), "header only")
+        XCTAssertTrue(sessionRows(payload.content).isEmpty)
+        XCTAssertTrue(payload.content.contains("excludedData,sleep|naps"))
+        XCTAssertEqual(payload.sessionCount, 0)
+    }
+
+    func testAFullExportDoesNotMentionExcludedData() throws {
+        let store = try makeStore()
+        try save(night(from: 2, to: 10), to: store)
+        guard case .file(let payload) = try ExportBuilder.build(
+            store: store, mode: .dateRange(start: at(-24), end: at(24)), format: .csv, now: at(12))
+        else { return XCTFail("expected a file") }
+        XCTAssertFalse(payload.content.contains("excludedData"))
+    }
+
+    func testNewOnlyWithoutSleepDoesNotMarkNightsExported() throws {
+        let store = try makeStore()
+        try save(night(from: 2, to: 10), to: store)
+        guard case .file(let payload) = try ExportBuilder.build(
+            store: store, mode: .newSessions, format: .json,
+            categories: [.heartRate], now: at(48))
+        else { return XCTFail("expected a file") }
+        try ExportBuilder.commitWatermark(payload, store: store)
+        XCTAssertNil(store.lastExportWatermark())
+    }
+
+    func testTheSavedChoiceRoundTripsAndStartsWithEverything() {
+        XCTAssertEqual(ExportCategory.included(excluded: ""), ExportCategory.all)
+        let some: Set<ExportCategory> = [.heartRate, .sleep]
+        XCTAssertEqual(ExportCategory.included(
+            excluded: ExportCategory.excludedStorage(included: some)), some)
+    }
+
     // MARK: - 1. A night that grows after being exported
 
     func testANightThatGrowsAfterBeingExportedIsOfferedAgain() throws {

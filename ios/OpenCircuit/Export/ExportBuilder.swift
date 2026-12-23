@@ -149,6 +149,7 @@ enum ExportBuilder {
     static func build(store: LocalStore,
                       mode: Mode,
                       format: Format,
+                      categories: Set<ExportCategory> = ExportCategory.all,
                       now: Date = Date(),
                       scheduleWake: ScheduleWake? = nil) throws -> Outcome {
         // Resolved ONCE for the whole file: it is a `UserDefaults` read plus pure date math, and a
@@ -302,10 +303,14 @@ enum ExportBuilder {
             }?.night
         }
 
+        // A night counts as exported only if its sleep data is actually in the file.
+        let includesSleep = categories.contains(.sleep)
+
         // ── v2 sections, unchanged ────────────────────────────────────────────────────────────
         // Collect samples for all mirrored kinds
         var sampleRows: [ExportEngine.SampleRow] = []
-        for kind in LocalStore.healthMirroredKinds {
+        for kind in LocalStore.healthMirroredKinds
+            where ExportCategory(sampleKind: kind).map(categories.contains) ?? false {
             let samples = (try? store.samples(kind: kind, from: from, to: to)) ?? []
             sampleRows += samples.map {
                 ExportEngine.SampleRow(kind: $0.kind.rawValue,
@@ -315,26 +320,29 @@ enum ExportBuilder {
         sampleRows.sort { $0.start < $1.start }
 
         // Collect sleep summaries + sleep-side extras
-        let sleepRows = nights.map { summaryRow($0) }
+        let sleepRows = includesSleep ? nights.map { summaryRow($0) } : []
 
         // Collect daily rollups + timestamped step deltas
-        let dailyRows = ((try? store.dailies(from: from, to: to)) ?? [])
+        let includesSteps = categories.contains(.steps)
+        let dailyRows = (includesSteps ? (try? store.dailies(from: from, to: to)) ?? [] : [])
             .map { ExportEngine.DailyRow(day: $0.day, steps: $0.steps) }
-        let stepSampleRows = ((try? store.stepSamples(from: from, to: to)) ?? [])
+        let stepSampleRows = (includesSteps ? (try? store.stepSamples(from: from, to: to)) ?? [] : [])
             .map { ExportEngine.StepSampleRow(start: $0.start, end: $0.end, delta: $0.delta) }
 
         // Collect naps + daytime temperatures
-        let napRows = ((try? store.naps(from: from, to: to)) ?? [])
+        let napRows = (categories.contains(.naps) ? (try? store.naps(from: from, to: to)) ?? [] : [])
             .map {
                 ExportEngine.NapRow(start: $0.start, end: $0.end,
                                     asleepMin: $0.asleepMin, isLongNap: $0.isLongNap)
             }
-        let daytimeTemperatureRows = ((try? store.daytimeTemperatures(from: from, to: to)) ?? [])
+        let daytimeTemperatureRows = (categories.contains(.skinTemperature)
+                ? (try? store.daytimeTemperatures(from: from, to: to)) ?? [] : [])
             .map { ExportEngine.DaytimeTemperatureRow(time: $0.time, celsius: $0.celsius) }
 
         // Recent sync-forensics whose capture time falls in the export window
         let allEvidence = ObservabilityStore().historySyncEvidence()
-        let evidence = allEvidence.filter { $0.date >= from && $0.date < to }
+        let evidence = categories.contains(.syncDiagnostics)
+            ? allEvidence.filter { $0.date >= from && $0.date < to } : []
         let evidenceRows = evidence
             .map {
                 ExportEngine.HistorySyncEvidenceRow(
@@ -426,7 +434,9 @@ enum ExportBuilder {
         }
 
         // ── v3 sections ───────────────────────────────────────────────────────────────────────
-        let meta = metadata(rangeStart: from, rangeEnd: to, now: now)
+        let meta = metadata(rangeStart: from, rangeEnd: to, now: now,
+                            excludedData: ExportCategory.excludedNames(included: categories))
+        // `sleepRows` is empty when sleep is left out, so this is too.
         let sessionRows = zip(nights, sleepRows).map { night, summary in
             sessionRow(night, summary: summary, store: store,
                        archives: archivesForCoverage, now: now, scheduleWake: scheduleWake)
@@ -488,8 +498,8 @@ enum ExportBuilder {
                              fileName: "\(fileStem).\(format.fileExtension)",
                              format: format,
                              sessionCount: sessionRows.count,
-                             watermarkAdvance: watermarkAdvance,
-                             contentAsOf: contentAsOf,
+                             watermarkAdvance: includesSleep ? watermarkAdvance : nil,
+                             contentAsOf: includesSleep ? contentAsOf : nil,
                              rangeNotice: rangeNotice))
     }
 
@@ -835,7 +845,8 @@ enum ExportBuilder {
     /// a struct that simply has no MAC field.
     static func metadata(rangeStart: Date, rangeEnd: Date,
                          now: Date = Date(),
-                         ring: RingMetadataSnapshot = RingMetadataStore().load())
+                         ring: RingMetadataSnapshot = RingMetadataStore().load(),
+                         excludedData: [String] = [])
         -> ExportEngine.ExportMetadata {
         let bundle = Bundle.main.infoDictionary
         return ExportEngine.ExportMetadata(
@@ -856,7 +867,8 @@ enum ExportBuilder {
             // resident app that changed zone or crossed a DST boundary declared one and printed the
             // other — in the export whose whole selling point is unambiguous timestamps.
             timeZoneIdentifier: ExportEngine.localTimeZone.identifier,
-            timeZoneOffsetSeconds: ExportEngine.localTimeZone.secondsFromGMT(for: now))
+            timeZoneOffsetSeconds: ExportEngine.localTimeZone.secondsFromGMT(for: now),
+            excludedData: excludedData)
     }
 
     /// Hardware model IDENTIFIER ("iPhone15,2"), never `UIDevice.name`.

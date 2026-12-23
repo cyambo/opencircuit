@@ -11,7 +11,8 @@ import OpenCircuitKit
 /// The export is entirely opt-in and is triggered only by an explicit user tap.
 ///
 /// The row collection itself lives in `ExportBuilder`, shared with `ExportRingDataIntent`, so the
-/// file a Shortcut produces is byte-for-byte the file this screen produces.
+/// file a Shortcut produces is byte-for-byte the file this screen produces with every kind of data
+/// turned on. Turning some off (`ExportCategoriesView`) applies to this screen only.
 struct ExportView: View {
     @Environment(\.modelContext) private var modelContext
 
@@ -35,6 +36,9 @@ struct ExportView: View {
     /// only once the user has actually sent the file somewhere — a cancelled share must not consume
     /// the nights it contained.
     @State private var pendingSharePayload: ExportBuilder.Payload?
+
+    @AppStorage(ExportCategory.excludedDefaultsKey) private var excludedData = ""
+    private var categories: Set<ExportCategory> { ExportCategory.included(excluded: excludedData) }
 
     @State private var showFolderImporter = false
     @State private var folderName: String? = ExportDestination.chosenFolderName
@@ -108,6 +112,18 @@ struct ExportView: View {
                 }
             }
 
+            Section {
+                NavigationLink {
+                    ExportCategoriesView()
+                } label: {
+                    LabeledContent("Data to include", value: categoriesSummary)
+                }
+                if mode == .newSessions && !categories.contains(.sleep) {
+                    Text("Sleep is turned off, so these nights will still count as not exported.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+
             Section("Format") {
                 Picker("Format", selection: $format) {
                     ForEach(ExportBuilder.Format.allCases, id: \.self) { f in
@@ -149,7 +165,7 @@ struct ExportView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(isExporting)
+                .disabled(isExporting || categories.isEmpty)
 
                 if let status = statusMessage {
                     Text(status).font(.caption).foregroundStyle(.secondary)
@@ -167,8 +183,11 @@ struct ExportView: View {
                 //
                 // Both texts are about the FILE, which holds every device's stored rows (#257), so
                 // they are composed over every device rather than read off the one in use.
-                Text(SharedScreenCopy.exportContents)
-                    .font(.caption).foregroundStyle(.secondary)
+                // It lists everything a full file holds, so it is shown only for a full file.
+                if categories == ExportCategory.all {
+                    Text(SharedScreenCopy.exportContents)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 // The honest half. The ring's caveats are also written into the file's own `notes`
                 // — in BOTH formats, CSV included — but a reader who never opens the file should
                 // still meet them before they act on a number.
@@ -190,6 +209,12 @@ struct ExportView: View {
                 }
             }
         }
+    }
+
+    private var categoriesSummary: String {
+        if categories == ExportCategory.all { return String(localized: "All") }
+        if categories.isEmpty { return String(localized: "None") }
+        return String(localized: "\(String(categories.count)) of \(String(ExportCategory.allCases.count))")
     }
 
     /// Wording for the "New only" mode. Split out because "nothing new SINCE THEN" is a lie on an
@@ -282,7 +307,8 @@ struct ExportView: View {
         }
 
         do {
-            switch try ExportBuilder.build(store: store, mode: builderMode, format: format) {
+            switch try ExportBuilder.build(store: store, mode: builderMode, format: format,
+                                           categories: categories) {
             case .nothingNew(let since):
                 // An empty file would look like a night that contained nothing. Say what actually
                 // happened instead.
