@@ -1711,6 +1711,114 @@
         }
       }
     },
+    "Every kind of data is turned off. Turn some on under Data Export in OpenCircuit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Datenarten sind deaktiviert. Aktiviere in OpenCircuit unter „Datenexport“ mindestens eine."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los tipos de datos están desactivados. Activa alguno en Exportación de datos en OpenCircuit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les types de données sont désactivés. Activez-en sous Exportation des données dans OpenCircuit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i tipi di dati sono disattivati. Attivane qualcuno in Esportazione dati in OpenCircuit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os tipos de dados estão desativados. Ative algum em Exportação de dados no OpenCircuit."
+          }
+        }
+      }
+    },
+    "Exported %@, saved to %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ exportiert und in %2$@ gespeichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Exported %1$@, saved to %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se exportó %1$@ y se guardó en %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ exporté et enregistré dans %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ esportato e salvato in %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ exportado e salvo em %2$@."
+          }
+        }
+      }
+    },
+    "Exported %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ exportiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se exportó %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ exporté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ esportato."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ exportado."
+          }
+        }
+      }
+    },
     "Respiratory rate" : {
       "localizations" : {
         "de" : {
@@ -1911,6 +2019,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O diagnóstico de sincronização contém registros brutos do dispositivo, que podem incluir leituras que você desativou aqui."
+          }
+        }
+      }
+    },
+    "These choices also apply to the Shortcuts export." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Auswahl gilt auch für den Export über Kurzbefehle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas opciones también se aplican a la exportación desde Atajos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces choix s’appliquent aussi à l’exportation via Raccourcis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queste scelte valgono anche per l’esportazione con Comandi Rapidi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essas escolhas também valem para a exportação pelo Atalhos."
           }
         }
       }

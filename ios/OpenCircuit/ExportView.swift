@@ -11,8 +11,8 @@ import OpenCircuitKit
 /// The export is entirely opt-in and is triggered only by an explicit user tap.
 ///
 /// The row collection itself lives in `ExportBuilder`, shared with `ExportRingDataIntent`, so the
-/// file a Shortcut produces is byte-for-byte the file this screen produces with every kind of data
-/// turned on. Turning some off (`ExportCategoriesView`) applies to this screen only.
+/// file a Shortcut produces is byte-for-byte the file this screen produces for the same choice of
+/// data (`ExportCategoriesView`).
 struct ExportView: View {
     @Environment(\.modelContext) private var modelContext
 

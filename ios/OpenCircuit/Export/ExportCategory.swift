@@ -52,6 +52,11 @@ enum ExportCategory: String, CaseIterable, Identifiable, Sendable {
     /// The screen stores what was turned OFF, so a category added later starts out included.
     static let excludedDefaultsKey = "export.excludedData.v1"
 
+    /// The saved choice, for callers that are not a view (the Shortcuts action).
+    static func saved(_ defaults: UserDefaults = .standard) -> Set<ExportCategory> {
+        included(excluded: defaults.string(forKey: excludedDefaultsKey) ?? "")
+    }
+
     static func included(excluded stored: String) -> Set<ExportCategory> {
         all.subtracting(stored.split(separator: ",").compactMap { ExportCategory(rawValue: String($0)) })
     }

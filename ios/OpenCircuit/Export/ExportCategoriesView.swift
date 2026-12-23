@@ -12,6 +12,7 @@ struct ExportCategoriesView: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
+                    Text("These choices also apply to the Shortcuts export.")
                     Text("Sleep includes each night's own heart rate, skin temperature and SpO₂ figures.")
                     Text("Sync diagnostics contain raw device records, which can hold readings you turned off here.")
                 }

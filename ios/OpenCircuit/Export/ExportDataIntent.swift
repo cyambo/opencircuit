@@ -91,6 +91,8 @@ enum ExportIntentError: Error, CustomLocalizedStringResourceConvertible {
     /// No recorded night to export (a brand-new install, or `.lastNight` before the first sync).
     case noStoredSession
     case serializationFailed
+    /// Every kind of data is turned off on the export screen.
+    case nothingSelected
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -102,6 +104,8 @@ enum ExportIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "There’s no recorded night to export yet."
         case .serializationFailed:
             return "OpenCircuit couldn’t assemble the export file."
+        case .nothingSelected:
+            return "Every kind of data is turned off. Turn some on under Data Export in OpenCircuit."
         }
     }
 }
@@ -185,11 +189,14 @@ struct ExportRingDataIntent: AppIntent {
             mode = .dateRange(start: start, end: end)
         }
 
-        // No `categories`: a shortcut always exports everything, so turning something off on the
-        // export screen never changes what an existing automation files.
+        // The export screen's "Data to include" choice applies here too.
+        let categories = ExportCategory.saved()
+        guard !categories.isEmpty else { throw ExportIntentError.nothingSelected }
+
         let outcome: ExportBuilder.Outcome
         do {
-            outcome = try ExportBuilder.build(store: store, mode: mode, format: format.builderFormat)
+            outcome = try ExportBuilder.build(store: store, mode: mode, format: format.builderFormat,
+                                              categories: categories)
         } catch ExportBuilder.Failure.sessionNotStored {
             throw ExportIntentError.noStoredSession
         } catch {
@@ -234,7 +241,8 @@ struct ExportRingDataIntent: AppIntent {
             }
         }
 
-        return .result(value: file, dialog: dialog(for: payload, savedTo: savedFolder))
+        return .result(value: file, dialog: dialog(for: payload, savedTo: savedFolder,
+                                      includesSleep: categories.contains(.sleep)))
     }
 
     /// Says how many sessions the file describes, so an automation's confirmation is a fact rather
@@ -246,8 +254,14 @@ struct ExportRingDataIntent: AppIntent {
     ///
     /// Built from string literals (like `quickLogDialog` in HeadacheLogIntent.swift) because
     /// `IntentDialog` takes a `LocalizedStringResource`, not a runtime `String`.
-    private func dialog(for payload: ExportBuilder.Payload, savedTo folder: String?) -> IntentDialog {
+    private func dialog(for payload: ExportBuilder.Payload, savedTo folder: String?,
+                        includesSleep: Bool) -> IntentDialog {
         let name = payload.fileName
+        // With sleep left out there is no session count to report and no night was marked.
+        if !includesSleep {
+            if let folder { return IntentDialog("Exported \(name), saved to \(folder).") }
+            return IntentDialog("Exported \(name).")
+        }
         if payload.sessionCount == 0 {
             return IntentDialog("Exported \(name). It contains no sleep sessions for that range.")
         }
