@@ -88891,70 +88891,70 @@
         }
       }
     },
-    "Blood oxygen trend only" : {
+    "Smooth blood oxygen" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nur Blutsauerstoff-Trend"
+            "value" : "Blutsauerstoff glätten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo tendencia de oxígeno en sangre"
+            "value" : "Suavizar el oxígeno en sangre"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tendance de l’oxygène sanguin seulement"
+            "value" : "Lisser l’oxygène sanguin"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo tendenza dell’ossigeno nel sangue"
+            "value" : "Uniforma l’ossigeno nel sangue"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só a tendência de oxigênio no sangue"
+            "value" : "Suavizar o oxigênio no sangue"
           }
         }
       }
     },
-    "Writes two blood oxygen values a day to Apple Health, the median while asleep and the median while awake, the day after. Short drops won't show there. OpenCircuit keeps every reading while this is on, and nothing already in Apple Health changes." : {
+    "Writes one blood oxygen value per half hour to Apple Health, the average of the past two hours. Brief drops are softened there. OpenCircuit keeps every reading while this is on, and nothing already in Apple Health changes." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schreibt pro Tag zwei Blutsauerstoffwerte in Apple Health, den Median im Schlaf und den Median im Wachzustand, jeweils am Folgetag. Kurze Abfälle sind dort nicht zu sehen. Solange dies aktiv ist, behält OpenCircuit jede Messung, und was bereits in Apple Health steht, bleibt unverändert."
+            "value" : "Schreibt pro halbe Stunde einen Blutsauerstoffwert in Apple Health, den Durchschnitt der letzten zwei Stunden. Kurze Abfälle werden dort abgeschwächt. Solange dies aktiv ist, behält OpenCircuit jede Messung, und was bereits in Apple Health steht, bleibt unverändert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe en Apple Health dos valores de oxígeno en sangre al día, la mediana mientras duermes y la mediana mientras estás despierto, al día siguiente. Las caídas breves no se verán allí. Mientras esté activado, OpenCircuit conserva todas las lecturas y no cambia nada de lo que ya está en Apple Health."
+            "value" : "Escribe en Apple Health un valor de oxígeno en sangre cada media hora, la media de las dos últimas horas. Las caídas breves aparecen allí suavizadas. Mientras esté activado, OpenCircuit conserva todas las lecturas y no cambia nada de lo que ya está en Apple Health."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écrit dans Apple Santé deux valeurs d’oxygène sanguin par jour, la médiane pendant le sommeil et la médiane à l’éveil, le lendemain. Les baisses brèves n’y apparaîtront pas. Tant que l’option est activée, OpenCircuit conserve toutes les mesures, et rien de ce qui est déjà dans Apple Santé ne change."
+            "value" : "Écrit dans Apple Santé une valeur d’oxygène sanguin par demi-heure, la moyenne des deux dernières heures. Les baisses brèves y sont atténuées. Tant que l’option est activée, OpenCircuit conserve toutes les mesures, et rien de ce qui est déjà dans Apple Santé ne change."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrive in Apple Salute due valori di ossigeno nel sangue al giorno, la mediana durante il sonno e la mediana da sveglio, il giorno dopo. I cali brevi non vi compariranno. Finché è attivo, OpenCircuit conserva tutte le misurazioni e nulla di ciò che è già in Apple Salute cambia."
+            "value" : "Scrive in Apple Salute un valore di ossigeno nel sangue ogni mezz’ora, la media delle ultime due ore. I cali brevi vi risultano attenuati. Finché è attivo, OpenCircuit conserva tutte le misurazioni e nulla di ciò che è già in Apple Salute cambia."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grava no Apple Saúde dois valores de oxigênio no sangue por dia, a mediana durante o sono e a mediana acordado, no dia seguinte. Quedas curtas não aparecerão lá. Enquanto estiver ativado, o OpenCircuit mantém todas as leituras, e nada do que já está no Apple Saúde muda."
+            "value" : "Grava no Apple Saúde um valor de oxigênio no sangue a cada meia hora, a média das últimas duas horas. Quedas curtas aparecem suavizadas lá. Enquanto estiver ativado, o OpenCircuit mantém todas as leituras, e nada do que já está no Apple Saúde muda."
           }
         }
       }

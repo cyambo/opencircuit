@@ -1,18 +1,19 @@
 import Foundation
 
-/// The optional SpO₂ trend export (off by default): instead of every reading, Apple Health gets each
-/// day's median while asleep and median while awake. The app's own store keeps every reading.
+/// The optional SpO₂ smoothing (off by default): instead of every reading, Apple Health gets one value
+/// per half hour, the average of the readings of the two hours up to it. The app's own store keeps
+/// every reading.
 ///
-/// A median, not a score or value cutoff: a few stray readings don't move it, and a change in the
-/// usual level does. A drop shorter than about half of a group's readings does NOT show.
+/// An average, not a score or value cutoff: every reading counts, so a single stray one is softened
+/// and a low that lasts stays low. A brief drop is softened too.
 public enum SpO2ExportSmoothing {
-    /// Fewer readings than this make no value: two or three readings are not a day's level.
-    public static let minimumReadings = 5
-    /// A day is planned once this long after it ended, so the night that began that evening is known.
-    public static let settleAfterDayEnd: TimeInterval = 12 * 3600
+    /// How far back each value's average reaches.
+    public static let window: TimeInterval = 2 * 3600
+    /// One value at most per this long.
+    public static let interval: TimeInterval = 30 * 60
 
     public struct Plan: Equatable {
-        /// What to write: up to two per day, each stamped at its group's last reading.
+        /// What to write, oldest first, each stamped at the last reading of its half hour.
         public var samples: [QuantitySample] = []
         /// The raw readings this pass accounts for, so the Health watermark moves past them once
         /// `samples` has saved.
@@ -20,34 +21,29 @@ public enum SpO2ExportSmoothing {
         public init() {}
     }
 
-    /// `inBed` is the recorded in-bed windows; a reading inside one counts as asleep. A day is planned
-    /// only after `settleAfterDayEnd` AND once a later day's reading shows it has been synced.
-    public static func plan(_ pending: [QuantitySample], inBed: [DateInterval], now: Date,
-                            calendar: Calendar = .current) -> Plan {
+    /// `pending` is what Health has not had yet; `history` is the stored readings around it, which the
+    /// average reaches back into. A half hour is planned once a later reading exists, so it is final.
+    public static func plan(_ pending: [QuantitySample], history: [QuantitySample]) -> Plan {
         var plan = Plan()
         let readings = pending.filter { $0.kind == .spo2 }.sorted { $0.start < $1.start }
-        guard let newest = readings.last?.start else { return plan }
-        let newestDay = calendar.startOfDay(for: newest)
-        let days = Dictionary(grouping: readings) { calendar.startOfDay(for: $0.start) }
-        for day in days.keys.sorted() {
-            guard day < newestDay,
-                  let end = calendar.date(byAdding: .day, value: 1, to: day),
-                  now >= end.addingTimeInterval(settleAfterDayEnd) else { break }
-            let group = days[day] ?? []
-            plan.consumed += group
-            let asleep = group.filter { reading in inBed.contains { $0.contains(reading.start) } }
-            let awake = group.filter { reading in !inBed.contains { $0.contains(reading.start) } }
-            plan.samples += [asleep, awake].compactMap(median).sorted { $0.start < $1.start }
+        guard let newest = readings.last else { return plan }
+        let complete = readings.filter { slot($0.start) < slot(newest.start) }
+        plan.consumed = complete
+        let all = history.filter { $0.kind == .spo2 }
+        for (_, group) in Dictionary(grouping: complete, by: { slot($0.start) }).sorted(by: { $0.key < $1.key }) {
+            guard let last = group.last else { continue }
+            let from = last.start.addingTimeInterval(-window)
+            let averaged = all.filter { $0.start > from && $0.start <= last.start }
+            let values = (averaged.isEmpty ? group : averaged).map(\.value)
+            let mean = values.reduce(0, +) / Double(values.count)
+            // Whole percent, as the device reports it (the stored value is a 0…1 fraction).
+            plan.samples.append(QuantitySample(kind: .spo2, start: last.start,
+                                               value: (mean * 100).rounded() / 100))
         }
         return plan
     }
 
-    private static func median(_ group: [QuantitySample]) -> QuantitySample? {
-        guard group.count >= minimumReadings, let last = group.last else { return nil }
-        let values = group.map(\.value).sorted()
-        let middle = values.count / 2
-        let value = values.count.isMultiple(of: 2) ? (values[middle - 1] + values[middle]) / 2 : values[middle]
-        // Whole percent, as the device reports it (the stored value is a 0…1 fraction).
-        return QuantitySample(kind: .spo2, start: last.start, value: (value * 100).rounded() / 100)
+    private static func slot(_ date: Date) -> Int {
+        Int((date.timeIntervalSince1970 / interval).rounded(.down))
     }
 }

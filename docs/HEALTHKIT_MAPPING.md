@@ -334,14 +334,14 @@ stores and writes what it measured for time it owned:
   (steps, sleep, derived values) are flushed would name the new strap for them. Tagged rows (heart
   rate, SpO₂, respiratory rate, temperature) always name their own strap.
 
-## SpO₂ trend export (optional, off by default)
+## SpO₂ smoothing (optional, off by default)
 
-Profile ▸ Apple Health ▸ "Blood oxygen trend only" (`SpO2SmoothingDefaults`). With it on, Health gets
-at most two SpO₂ samples per calendar day: the median of the readings inside a recorded in-bed window
-and the median of the rest, each needing at least 5 readings, written once the day is 12 h past and a
-later day has synced. No reading is judged bad; a median ignores strays and follows a lasting change.
-A short drop does NOT appear in Health. The app's store, charts and alerts keep every reading, and SpO₂
-is exempt from the 30-day prune while the switch is on. Samples already in Health are not rewritten
+Profile ▸ Apple Health ▸ "Smooth blood oxygen" (`SpO2SmoothingDefaults`). With it on, Health gets at
+most one SpO₂ sample per half hour: the average of the stored readings of the two hours up to the last
+reading in that half hour, stamped there, written once a later reading has synced. No reading is
+judged bad or dropped; a stray one is softened and a low that lasts stays low. A brief drop is
+softened too. The app's store, charts and alerts keep every reading, and SpO₂ is exempt from the
+30-day prune while the switch is on. Samples already in Health are not rewritten
 (`SpO2ExportSmoothing`, `HealthKitWriter+SpO2Smoothing.swift`).
 
 ## User-entered logs
@@ -625,7 +625,7 @@ reused for another algorithm. A new write site is classified in the table below 
 | `vo2Max` | 1 | VO₂ max estimate (ACSM + Swain, docs/TRAINING_METRICS.md) |
 | `cardioRecovery` | 1 | Cardio Recovery, the one-minute heart-rate drop (decision 82) |
 | `bloodPressure` | 1 | The blood-pressure estimate from the ring's PPG calibration |
-| `spo2Smoothing` | 1 | Optional daily asleep and awake SpO₂ medians |
+| `spo2Smoothing` | 1 | Optional two-hour rolling SpO₂ average, one value per half hour |
 
 **Write-site inventory (118c).** 31 rows, the same list `HealthAlgorithmVersionSourceScanTests`
 pins. "Conditional" means the site is derived or not

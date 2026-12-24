@@ -1195,7 +1195,7 @@ struct LocalStore {
     func pruneExpiredSamples(olderThan days: Int = LocalStore.sampleRetentionDays,
                              now: Date = Date()) throws {
         let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now
-        // With the SpO₂ trend export on, Apple Health no longer holds every reading, so this store
+        // With SpO₂ smoothing on, Apple Health no longer holds every reading, so this store
         // is the only full record and SpO₂ is never pruned.
         let kept = SpO2SmoothingDefaults.isOn() ? MetricKind.spo2.rawValue : ""
         try context.delete(model: StoredSample.self,

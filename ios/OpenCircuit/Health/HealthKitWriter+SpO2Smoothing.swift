@@ -2,7 +2,7 @@ import Foundation
 import HealthKit
 import OpenCircuitKit
 
-/// The optional SpO₂ trend export's switch. Off by default.
+/// The optional SpO₂ smoothing's switch. Off by default.
 enum SpO2SmoothingDefaults {
     static let isOnKey = "health.spo2.smoothing.v1"
 
@@ -12,9 +12,9 @@ enum SpO2SmoothingDefaults {
 }
 
 enum SpO2SmoothingCopy {
-    static let switchTitle = String(localized: "Blood oxygen trend only")
+    static let switchTitle = String(localized: "Smooth blood oxygen")
 
-    static let switchFooter = String(localized: "Writes two blood oxygen values a day to Apple Health, the median while asleep and the median while awake, the day after. Short drops won't show there. OpenCircuit keeps every reading while this is on, and nothing already in Apple Health changes.")
+    static let switchFooter = String(localized: "Writes one blood oxygen value per half hour to Apple Health, the average of the past two hours. Brief drops are softened there. OpenCircuit keeps every reading while this is on, and nothing already in Apple Health changes.")
 }
 
 extension HealthKitWriter {
@@ -31,12 +31,15 @@ extension HealthKitWriter {
     /// the pass accounted for, and only when every planned sample saved.
     func writeSmoothedSpO2(_ pending: [QuantitySample], store: LocalStore, device: SyncDeviceID,
                            into outcome: inout ScalarWriteOutcome) async {
-        let nights = (try? store.recentSleepSummaries()) ?? []
-        let inBed = nights.compactMap { night in
-            night.inBedEnd > night.inBedStart
-                ? DateInterval(start: night.inBedStart, end: night.inBedEnd) : nil
+        let history: [QuantitySample]
+        if let first = pending.map(\.start).min(), let last = pending.map(\.start).max() {
+            history = (try? store.samples(kind: .spo2,
+                                          from: first.addingTimeInterval(-SpO2ExportSmoothing.window),
+                                          to: last.addingTimeInterval(1))) ?? pending
+        } else {
+            history = pending
         }
-        let plan = SpO2ExportSmoothing.plan(pending, inBed: inBed, now: Date())
+        let plan = SpO2ExportSmoothing.plan(pending, history: history)
         guard !plan.consumed.isEmpty else { return }
         if !plan.samples.isEmpty {
             let result = await write(plan.samples, timeline: device, sample: Self.smoothedSpO2Sample)
