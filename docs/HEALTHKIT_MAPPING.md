@@ -334,18 +334,15 @@ stores and writes what it measured for time it owned:
   (steps, sleep, derived values) are flushed would name the new strap for them. Tagged rows (heart
   rate, SpO₂, respiratory rate, temperature) always name their own strap.
 
-## SpO₂ smoothing (optional, off by default)
+## SpO₂ trend export (optional, off by default)
 
-Profile ▸ Apple Health ▸ "Smooth blood oxygen" (`SpO2SmoothingDefaults`). With it on, SpO₂ reaches
-Health as at most one sample per half hour: the mean of the readings whose ring signal-quality score
-(`0x4c` record `[6]`) is at least the chosen minimum (default 4). The value is never a reason to leave
-a reading out. A reading with no score (a live read, the Helio Strap) is averaged in. A half hour is
-written once a later reading exists. The app's store, charts and alerts keep every reading, and samples
-already in Health are not rewritten (`SpO2ExportSmoothing`, `HealthKitWriter+SpO2Smoothing.swift`).
-
-🟡 Basis: one Gen 2 Air wearer (FR04.012). Still sleeping readings scored mostly 10; 11 of 12 readings
-below 90 % scored 1–3; nearly all daytime readings scored under 4, so expect little daytime SpO₂ in
-Health with the default. Not checked against a reference oximeter.
+Profile ▸ Apple Health ▸ "Blood oxygen trend only" (`SpO2SmoothingDefaults`). With it on, Health gets
+at most two SpO₂ samples per calendar day: the median of the readings inside a recorded in-bed window
+and the median of the rest, each needing at least 5 readings, written once the day is 12 h past and a
+later day has synced. No reading is judged bad; a median ignores strays and follows a lasting change.
+A short drop does NOT appear in Health. The app's store, charts and alerts keep every reading, and SpO₂
+is exempt from the 30-day prune while the switch is on. Samples already in Health are not rewritten
+(`SpO2ExportSmoothing`, `HealthKitWriter+SpO2Smoothing.swift`).
 
 ## User-entered logs
 
@@ -628,7 +625,7 @@ reused for another algorithm. A new write site is classified in the table below 
 | `vo2Max` | 1 | VO₂ max estimate (ACSM + Swain, docs/TRAINING_METRICS.md) |
 | `cardioRecovery` | 1 | Cardio Recovery, the one-minute heart-rate drop (decision 82) |
 | `bloodPressure` | 1 | The blood-pressure estimate from the ring's PPG calibration |
-| `spo2Smoothing` | 1 | Optional half-hour SpO₂ mean of the readings that pass the quality score |
+| `spo2Smoothing` | 1 | Optional daily asleep and awake SpO₂ medians |
 
 **Write-site inventory (118c).** 31 rows, the same list `HealthAlgorithmVersionSourceScanTests`
 pins. "Conditional" means the site is derived or not

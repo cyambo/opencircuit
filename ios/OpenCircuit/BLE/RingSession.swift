@@ -4707,7 +4707,6 @@ final class RingSession: NSObject {
             hrvVerdict = measuredVerdict
             epochArchiveStore.saveHRVPoolingVerdict(measuredVerdict)
         }
-        SpO2ExportSmoothing.QualityScores().record(bulkRecords)   // the Health export's optional filter
         historySamples = BulkSleep.samples(from: persistedBeforeShift.unpersisted(bulkRecords), verdict: hrvVerdict)
         // Breadcrumb. A silent verdict flip (firmware that stops zeroing sleep-vitals tails would
         // starve the reference pool → permanent `.noEvidence`) is otherwise invisible: it shows up
@@ -4920,7 +4919,6 @@ final class RingSession: NSObject {
         // stored verdict. `persist` dedups through the forward-only SyncCursor, so the adoption path
         // re-persisting these same epochs later is a no-op.
         let bankVerdict = epochArchiveStore.loadHRVPoolingVerdict() ?? .noEvidence
-        SpO2ExportSmoothing.QualityScores().record(banked)
         persist(BulkSleep.samples(from: banked, verdict: bankVerdict))
         pendingAdoption += banked                    // sleep-commit credit on the next drain
         if pendingAdoption.count > Self.unattributedRecordCap {

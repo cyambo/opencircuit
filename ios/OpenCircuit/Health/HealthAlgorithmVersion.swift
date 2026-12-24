@@ -45,7 +45,7 @@ enum HealthAlgorithmVersion: CaseIterable {
     case cardioRecovery
     /// The blood-pressure estimate from the ring's PPG calibration.
     case bloodPressure
-    /// The optional SpO₂ export smoothing: half-hour mean of the readings that pass the quality score
+    /// The optional SpO₂ trend export: a day's median while asleep and while awake
     /// (`SpO2ExportSmoothing`).
     case spo2Smoothing
 

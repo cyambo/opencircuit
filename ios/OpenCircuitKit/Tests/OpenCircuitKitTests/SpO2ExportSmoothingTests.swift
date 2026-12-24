@@ -2,45 +2,45 @@ import XCTest
 @testable import OpenCircuitKit
 
 final class SpO2ExportSmoothingTests: XCTestCase {
-    /// A half-hour boundary.
-    private let t0 = Date(timeIntervalSince1970: 1_800_000)
+    private var calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+    /// A UTC midnight.
+    private let day = Date(timeIntervalSince1970: 1_800_057_600)
 
-    private func reading(_ minute: Double, _ percent: Double) -> QuantitySample {
-        QuantitySample(kind: .spo2, start: t0.addingTimeInterval(minute * 60), value: percent / 100)
+    private func reading(_ hour: Double, _ percent: Double) -> QuantitySample {
+        QuantitySample(kind: .spo2, start: day.addingTimeInterval(hour * 3600), value: percent / 100)
     }
-    private func scores(_ pairs: [(Double, Int)]) -> [Int: Int] {
-        Dictionary(uniqueKeysWithValues: pairs.map {
-            (SpO2ExportSmoothing.QualityScores.key(for: t0.addingTimeInterval($0.0 * 60)), $0.1)
-        })
+    private func plan(_ pending: [QuantitySample], inBed: [DateInterval] = [], nowHour: Double) -> SpO2ExportSmoothing.Plan {
+        SpO2ExportSmoothing.plan(pending, inBed: inBed, now: day.addingTimeInterval(nowHour * 3600),
+                                 calendar: calendar)
     }
+    private var night: DateInterval { DateInterval(start: day, duration: 6 * 3600) }
 
-    func testAveragesPassingReadingsAndLeavesOutLowScores() {
-        let pending = [reading(0, 98), reading(5, 80), reading(10, 96), reading(30, 99)]
-        let plan = SpO2ExportSmoothing.plan(pending, scores: scores([(0, 10), (5, 2), (10, 10)]), minimumScore: 4)
-        XCTAssertEqual(plan.samples, [reading(10, 97)])
-        XCTAssertEqual(plan.consumed, Array(pending.prefix(3)))   // the 30-min window is still open
-    }
-
-    func testAWellMeasuredLowComesThrough() {
-        let pending = [reading(0, 82), reading(5, 80), reading(30, 99)]
-        let plan = SpO2ExportSmoothing.plan(pending, scores: scores([(0, 10), (5, 9)]), minimumScore: 4)
-        XCTAssertEqual(plan.samples, [reading(5, 81)])
-    }
-
-    func testAReadingWithNoScorePasses() {
-        let plan = SpO2ExportSmoothing.plan([reading(0, 84), reading(30, 99)], scores: [:], minimumScore: 4)
-        XCTAssertEqual(plan.samples, [reading(0, 84)])
+    func testOneMedianAsleepAndOneAwake() {
+        let asleep = [99, 98, 80, 99, 98].enumerated().map { reading(1 + Double($0.offset) / 10, Double($0.element)) }
+        let awake = [89, 76, 90, 91, 88].enumerated().map { reading(10 + Double($0.offset) / 10, Double($0.element)) }
+        let result = plan(asleep + awake + [reading(25, 97)], inBed: [night], nowHour: 36)
+        XCTAssertEqual(result.samples.map(\.value), [0.98, 0.89])
+        XCTAssertEqual(result.consumed, asleep + awake)
     }
 
-    func testAWindowWithNothingPassingIsConsumedButWritesNothing() {
-        let plan = SpO2ExportSmoothing.plan([reading(0, 84), reading(30, 99)], scores: scores([(0, 1)]),
-                                            minimumScore: 4)
-        XCTAssertTrue(plan.samples.isEmpty)
-        XCTAssertEqual(plan.consumed, [reading(0, 84)])
+    func testASustainedDropMovesTheMedian() {
+        let readings = [84, 83, 85, 84, 97].enumerated().map { reading(10 + Double($0.offset), Double($0.element)) }
+        XCTAssertEqual(plan(readings + [reading(25, 97)], nowHour: 36).samples.map(\.value), [0.84])
     }
 
-    func testNothingIsPlannedFromOneOpenWindow() {
-        XCTAssertEqual(SpO2ExportSmoothing.plan([reading(0, 98), reading(29, 97)], scores: [:], minimumScore: 4),
-                       SpO2ExportSmoothing.Plan())
+    func testADayIsHeldUntilItHasSettledAndALaterReadingExists() {
+        let readings = (0..<5).map { reading(10 + Double($0), 97) }
+        XCTAssertEqual(plan(readings + [reading(25, 97)], nowHour: 35), SpO2ExportSmoothing.Plan())
+        XCTAssertEqual(plan(readings, nowHour: 48), SpO2ExportSmoothing.Plan())
+    }
+
+    func testTooFewReadingsWriteNothingButAreAccountedFor() {
+        let result = plan([reading(10, 97), reading(25, 97)], nowHour: 36)
+        XCTAssertTrue(result.samples.isEmpty)
+        XCTAssertEqual(result.consumed, [reading(10, 97)])
     }
 }
