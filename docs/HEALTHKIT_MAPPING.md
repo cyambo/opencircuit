@@ -344,6 +344,16 @@ softened too. The app's store, charts and alerts keep every reading, and SpO₂ 
 30-day prune while the switch is on. Samples already in Health are not rewritten
 (`SpO2ExportSmoothing`, `HealthKitWriter+SpO2Smoothing.swift`).
 
+## HRV quality filter (optional, off by default)
+
+Profile ▸ Apple Health ▸ "Only send high-quality HRV" (`HRVFilterDefaults`). With it on, both HRV copies
+(regular and Recovery HRV) get only readings whose ring confidence byte `[6]` is at least 9
+(`HRVExportFilter.minimumScore`); the value is never a reason to leave one out. Unscored readings (the
+Helio Strap, anything synced before this) pass. A left-out reading moves the Health watermark, so
+turning the switch off does not backfill it. The app keeps every reading, and HRV is exempt from the
+30-day prune while the switch is on. 🟡 One Gen 2 Air wearer: almost no awake reading scores 9, so
+little daytime HRV reaches Health.
+
 ## User-entered logs
 
 Not everything we write comes from the ring. These types carry what the **user typed**,

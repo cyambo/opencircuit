@@ -76,6 +76,7 @@ struct UserProfileSettingsView: View {
     /// Decision 59c: the regular-HRV copy's switch, read by every flush (`RecoveryHRVDefaults`).
     @AppStorage(RecoveryHRVDefaults.writesRegularCopyKey) private var writesRegularHRV = true
     @AppStorage(SpO2SmoothingDefaults.isOnKey) private var smoothsSpO2 = false
+    @AppStorage(HRVFilterDefaults.isOnKey) private var filtersHRV = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var historicalReport: HealthKitHistoryInspector.Report?
@@ -401,6 +402,9 @@ struct UserProfileSettingsView: View {
                 if HealthKitWriter.isAvailable {
                     Toggle(SpO2SmoothingCopy.switchTitle, isOn: $smoothsSpO2)
                     Text(SpO2SmoothingCopy.switchFooter)
+                        .font(.caption).foregroundStyle(.secondary)
+                    Toggle(HRVFilterCopy.switchTitle, isOn: $filtersHRV)
+                    Text(HRVFilterCopy.switchFooter)
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if HealthKitWriter.isAvailable {

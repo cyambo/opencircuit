@@ -107,10 +107,16 @@ extension HealthKitWriter {
                       writesRegularHRV: Bool = RecoveryHRVDefaults.writesRegularCopy()) async -> ScalarFlushOutcome {
         var outcome = ScalarFlushOutcome()
         let regularPending = (try? store.pendingHealthSamples(device: device, kinds: mirroredKinds)) ?? []
-        let plan = Self.scalarWritePlan(regularPending: regularPending,
+        // The HRV quality filter, applied to each sink.
+        let scores = HRVFilterDefaults.isOn() ? HRVExportFilter.Scores().all() : [:]
+        var plan = Self.scalarWritePlan(regularPending: regularPending,
                                         recoveryHRVPending: { (try? store.pendingRecoveryHRVHealthSamples(device: device)) ?? [] },
                                         mirroredKinds: mirroredKinds, recoveryHRVType: recoveryHRVType,
                                         writesRegularHRV: writesRegularHRV)
+        let regularSplit = HRVExportFilter.split(plan.regular, scores: scores)
+        let recoverySplit = HRVExportFilter.split(plan.recoveryHRV, scores: scores)
+        plan.regular = regularSplit.kept
+        plan.recoveryHRV = recoverySplit.kept
         let smooths = SpO2SmoothingDefaults.isOn()
         let asRead = smooths ? plan.regular.filter { $0.kind != .spo2 } : plan.regular
         if !asRead.isEmpty {
@@ -129,6 +135,14 @@ extension HealthKitWriter {
             if !outcome.recoveryHRV.written.isEmpty {
                 try? store.markRecoveryHRVHealthWritten(outcome.recoveryHRV.written, device: device)
             }
+        }
+        // Readings the filter left out move their sink's watermark too, but only AFTER the writes: the
+        // watermark is forward-only, so moving it past a kept reading whose save failed would lose it.
+        if !regularSplit.skipped.isEmpty, !outcome.regular.failed.contains(.hrvSDNN) {
+            try? store.markHealthWritten(regularSplit.skipped, device: device)
+        }
+        if !recoverySplit.skipped.isEmpty, !outcome.recoveryHRV.failed.contains(.hrvSDNN) {
+            try? store.markRecoveryHRVHealthWritten(recoverySplit.skipped, device: device)
         }
         return outcome
     }
