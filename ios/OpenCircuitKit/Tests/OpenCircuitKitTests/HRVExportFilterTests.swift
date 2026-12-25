@@ -12,9 +12,11 @@ final class HRVExportFilterTests: XCTestCase {
     func testOnlyTheScoreDecidesAndOnlyForHRV() {
         let low = sample(.hrvSDNN, 0, 3), spike = sample(.hrvSDNN, 5, 90)
         let unscored = sample(.hrvSDNN, 10, 60), heart = sample(.heartRate, 5, 80)
-        let result = HRVExportFilter.split([low, spike, unscored, heart],
-                                           scores: [score(low): 9, score(spike): 8])
-        XCTAssertEqual(result.kept, [low, unscored, heart])
-        XCTAssertEqual(result.skipped, [spike])
+        let pending = [low, spike, unscored, heart], scores = [score(low): 9, score(spike): 8]
+        let ring = HRVExportFilter.split(pending, scores: scores, requiresScore: true)
+        XCTAssertEqual(ring.kept, [low, heart])
+        XCTAssertEqual(ring.skipped, [spike, unscored])
+        let strap = HRVExportFilter.split(pending, scores: scores, requiresScore: false)
+        XCTAssertEqual(strap.kept, [low, unscored, heart])
     }
 }

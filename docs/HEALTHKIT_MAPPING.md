@@ -348,8 +348,9 @@ softened too. The app's store, charts and alerts keep every reading, and SpO₂ 
 
 Profile ▸ Apple Health ▸ "Only send high-quality HRV" (`HRVFilterDefaults`). With it on, both HRV copies
 (regular and Recovery HRV) get only readings whose ring confidence byte `[6]` is at least 9
-(`HRVExportFilter.minimumScore`); the value is never a reason to leave one out. Unscored readings (the
-Helio Strap, anything synced before this) pass. A left-out reading moves the Health watermark, so
+(`HRVExportFilter.minimumScore`); the value is never a reason to leave one out. An unscored ring reading
+(synced before scores were kept) is left out too, so a backlog can't arrive unfiltered; the Helio
+Strap reports no score and is not filtered. A left-out reading moves the Health watermark, so
 turning the switch off does not backfill it. The app keeps every reading, and HRV is exempt from the
 30-day prune while the switch is on. 🟡 One Gen 2 Air wearer: almost no awake reading scores 9, so
 little daytime HRV reaches Health.

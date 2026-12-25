@@ -3,8 +3,9 @@ import Foundation
 /// The optional HRV quality filter (off by default): Apple Health gets only the readings whose ring
 /// signal-quality score (`BulkRecord.confidence`) is high. The app's own store keeps every reading.
 ///
-/// The VALUE is never looked at, so a well-measured low or high comes through. A reading with no
-/// recorded score (the Helio Strap, one synced before this existed) passes.
+/// The VALUE is never looked at, so a well-measured low or high comes through. A ring reading with no
+/// recorded score (one synced before scores were kept) is left out, so a backlog waiting for Health
+/// can't arrive unfiltered. A device that reports no score (the Helio Strap) is not filtered.
 ///
 /// 🟡 One wearer's Gen 2 Air (FR04.012), against their watch's RMSSD: of 230 scored readings, the 196
 /// at 9 or more had a median of 7 ms with 1 % above 30 ms; readings below 9 ran far higher. Almost no
@@ -14,11 +15,12 @@ public enum HRVExportFilter {
 
     /// Splits `pending` into what to write and the HRV readings to leave out of Health. Other metrics
     /// are always in `kept`.
-    public static func split(_ pending: [QuantitySample], scores: [Int: Int])
+    public static func split(_ pending: [QuantitySample], scores: [Int: Int], requiresScore: Bool)
         -> (kept: [QuantitySample], skipped: [QuantitySample]) {
         var kept: [QuantitySample] = [], skipped: [QuantitySample] = []
         for sample in pending {
-            if sample.kind == .hrvSDNN, let score = scores[Scores.key(for: sample.start)], score < minimumScore {
+            let score = scores[Scores.key(for: sample.start)]
+            if sample.kind == .hrvSDNN, score.map({ $0 < minimumScore }) ?? requiresScore {
                 skipped.append(sample)
             } else {
                 kept.append(sample)

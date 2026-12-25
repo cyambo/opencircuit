@@ -108,13 +108,17 @@ extension HealthKitWriter {
         var outcome = ScalarFlushOutcome()
         let regularPending = (try? store.pendingHealthSamples(device: device, kinds: mirroredKinds)) ?? []
         // The HRV quality filter, applied to each sink.
-        let scores = HRVFilterDefaults.isOn() ? HRVExportFilter.Scores().all() : [:]
+        let filtersHRV = HRVFilterDefaults.isOn()
+        let scores = filtersHRV ? HRVExportFilter.Scores().all() : [:]
+        let requiresScore = filtersHRV && device == .ringConn
         var plan = Self.scalarWritePlan(regularPending: regularPending,
                                         recoveryHRVPending: { (try? store.pendingRecoveryHRVHealthSamples(device: device)) ?? [] },
                                         mirroredKinds: mirroredKinds, recoveryHRVType: recoveryHRVType,
                                         writesRegularHRV: writesRegularHRV)
-        let regularSplit = HRVExportFilter.split(plan.regular, scores: scores)
-        let recoverySplit = HRVExportFilter.split(plan.recoveryHRV, scores: scores)
+        let regularSplit = HRVExportFilter.split(plan.regular, scores: scores,
+                                                  requiresScore: requiresScore)
+        let recoverySplit = HRVExportFilter.split(plan.recoveryHRV, scores: scores,
+                                                  requiresScore: requiresScore)
         plan.regular = regularSplit.kept
         plan.recoveryHRV = recoverySplit.kept
         let smooths = SpO2SmoothingDefaults.isOn()
