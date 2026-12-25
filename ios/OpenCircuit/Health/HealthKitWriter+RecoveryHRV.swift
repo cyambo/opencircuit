@@ -107,15 +107,30 @@ extension HealthKitWriter {
                       writesRegularHRV: Bool = RecoveryHRVDefaults.writesRegularCopy()) async -> ScalarFlushOutcome {
         var outcome = ScalarFlushOutcome()
         let regularPending = (try? store.pendingHealthSamples(device: device, kinds: mirroredKinds)) ?? []
-        let plan = Self.scalarWritePlan(regularPending: regularPending,
+        // The HRV quality filter, applied to each sink.
+        let filtersHRV = HRVFilterDefaults.isOn()
+        let scores = filtersHRV ? HRVExportFilter.Scores().all() : [:]
+        let requiresScore = filtersHRV && device == .ringConn
+        var plan = Self.scalarWritePlan(regularPending: regularPending,
                                         recoveryHRVPending: { (try? store.pendingRecoveryHRVHealthSamples(device: device)) ?? [] },
                                         mirroredKinds: mirroredKinds, recoveryHRVType: recoveryHRVType,
                                         writesRegularHRV: writesRegularHRV)
-        if !plan.regular.isEmpty {
-            outcome.regular = await write(plan.regular, timeline: device)
+        let regularSplit = HRVExportFilter.split(plan.regular, scores: scores,
+                                                  requiresScore: requiresScore)
+        let recoverySplit = HRVExportFilter.split(plan.recoveryHRV, scores: scores,
+                                                  requiresScore: requiresScore)
+        plan.regular = regularSplit.kept
+        plan.recoveryHRV = recoverySplit.kept
+        let smooths = SpO2SmoothingDefaults.isOn()
+        let asRead = smooths ? plan.regular.filter { $0.kind != .spo2 } : plan.regular
+        if !asRead.isEmpty {
+            outcome.regular = await write(asRead, timeline: device)
             if !outcome.regular.written.isEmpty {
                 try? store.markHealthWritten(outcome.regular.written, device: device)   // advance ONLY for what actually saved
             }
+        }
+        if smooths {
+            await writeSmoothedSpO2(plan.regular, store: store, device: device, into: &outcome.regular)
         }
         if let type = recoveryHRVType, !plan.recoveryHRV.isEmpty {
             outcome.recoveryHRV = await write(plan.recoveryHRV, timeline: device) {
@@ -124,6 +139,14 @@ extension HealthKitWriter {
             if !outcome.recoveryHRV.written.isEmpty {
                 try? store.markRecoveryHRVHealthWritten(outcome.recoveryHRV.written, device: device)
             }
+        }
+        // Readings the filter left out move their sink's watermark too, but only AFTER the writes: the
+        // watermark is forward-only, so moving it past a kept reading whose save failed would lose it.
+        if !regularSplit.skipped.isEmpty, !outcome.regular.failed.contains(.hrvSDNN) {
+            try? store.markHealthWritten(regularSplit.skipped, device: device)
+        }
+        if !recoverySplit.skipped.isEmpty, !outcome.recoveryHRV.failed.contains(.hrvSDNN) {
+            try? store.markRecoveryHRVHealthWritten(recoverySplit.skipped, device: device)
         }
         return outcome
     }

@@ -45,6 +45,9 @@ enum HealthAlgorithmVersion: CaseIterable {
     case cardioRecovery
     /// The blood-pressure estimate from the ring's PPG calibration.
     case bloodPressure
+    /// The optional SpO₂ smoothing: a two-hour rolling average, one value per half hour
+    /// (`SpO2ExportSmoothing`).
+    case spo2Smoothing
 
     /// The version of each algorithm. Starts at 1; bump it when the algorithm's output changes.
     var version: Int {
@@ -61,6 +64,7 @@ enum HealthAlgorithmVersion: CaseIterable {
         case .vo2Max: return 1
         case .cardioRecovery: return 1
         case .bloodPressure: return 1
+        case .spo2Smoothing: return 1
         }
     }
 

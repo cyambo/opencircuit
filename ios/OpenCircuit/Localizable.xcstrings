@@ -88890,6 +88890,142 @@
           }
         }
       }
+    },
+    "Smooth blood oxygen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blutsauerstoff glätten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suavizar el oxígeno en sangre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisser l’oxygène sanguin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniforma l’ossigeno nel sangue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suavizar o oxigênio no sangue"
+          }
+        }
+      }
+    },
+    "Writes one blood oxygen value per half hour to Apple Health, the average of the past two hours. Brief drops are softened there. OpenCircuit keeps every reading while this is on, and nothing already in Apple Health changes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibt pro halbe Stunde einen Blutsauerstoffwert in Apple Health, den Durchschnitt der letzten zwei Stunden. Kurze Abfälle werden dort abgeschwächt. Solange dies aktiv ist, behält OpenCircuit jede Messung, und was bereits in Apple Health steht, bleibt unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe en Apple Health un valor de oxígeno en sangre cada media hora, la media de las dos últimas horas. Las caídas breves aparecen allí suavizadas. Mientras esté activado, OpenCircuit conserva todas las lecturas y no cambia nada de lo que ya está en Apple Health."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit dans Apple Santé une valeur d’oxygène sanguin par demi-heure, la moyenne des deux dernières heures. Les baisses brèves y sont atténuées. Tant que l’option est activée, OpenCircuit conserve toutes les mesures, et rien de ce qui est déjà dans Apple Santé ne change."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrive in Apple Salute un valore di ossigeno nel sangue ogni mezz’ora, la media delle ultime due ore. I cali brevi vi risultano attenuati. Finché è attivo, OpenCircuit conserva tutte le misurazioni e nulla di ciò che è già in Apple Salute cambia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grava no Apple Saúde um valor de oxigênio no sangue a cada meia hora, a média das últimas duas horas. Quedas curtas aparecem suavizadas lá. Enquanto estiver ativado, o OpenCircuit mantém todas as leituras, e nada do que já está no Apple Saúde muda."
+          }
+        }
+      }
+    },
+    "Only send high-quality HRV" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur hochwertige HRV senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar solo VFC de alta calidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’envoyer que la VFC de bonne qualité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia solo HRV di alta qualità"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar apenas VFC de alta qualidade"
+          }
+        }
+      }
+    },
+    "Sends Apple Health only the HRV readings the ring rates high for signal quality, whatever their value. Few daytime readings get through. OpenCircuit keeps every reading while this is on, and nothing already in Apple Health changes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet an Apple Health nur die HRV-Messungen, deren Signalqualität der Ring als hoch bewertet, unabhängig vom Wert. Nur wenige Messungen vom Tag kommen durch. Solange dies aktiv ist, behält OpenCircuit jede Messung, und was bereits in Apple Health steht, bleibt unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía a Apple Health solo las lecturas de VFC que el anillo valora con buena calidad de señal, sea cual sea su valor. Pasan pocas lecturas diurnas. Mientras esté activado, OpenCircuit conserva todas las lecturas y no cambia nada de lo que ya está en Apple Health."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’envoie à Apple Santé que les mesures de VFC dont l’anneau juge la qualité du signal élevée, quelle que soit leur valeur. Peu de mesures de la journée passent. Tant que l’option est activée, OpenCircuit conserve toutes les mesures, et rien de ce qui est déjà dans Apple Santé ne change."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia ad Apple Salute solo le misurazioni HRV per cui l’anello valuta alta la qualità del segnale, qualunque sia il valore. Passano poche misurazioni diurne. Finché è attivo, OpenCircuit conserva tutte le misurazioni e nulla di ciò che è già in Apple Salute cambia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia ao Apple Saúde apenas as leituras de VFC cuja qualidade de sinal o anel considera alta, seja qual for o valor. Poucas leituras diurnas passam. Enquanto estiver ativado, o OpenCircuit mantém todas as leituras, e nada do que já está no Apple Saúde muda."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -51,6 +51,9 @@ final class HealthAlgorithmVersionSourceScanTests: XCTestCase {
         "OpenCircuit/Health/HealthKitWriter+RecoveryHRV.swift": [
             Site(kind: .device, anchor: "metadata: nil", what: "Recovery HRV (the device's RMSSD)"),
         ],
+        "OpenCircuit/Health/HealthKitWriter+SpO2Smoothing.swift": [
+            Site(kind: .derived, anchor: "Self.smoothedSpO2Type", what: "smoothed SpO2 (optional)"),
+        ],
         "OpenCircuit/Health/VO2MaxHealthWriter.swift": [
             Site(kind: .derived, anchor: "Self.vo2MaxType", what: "VO2 max estimate"),
         ],

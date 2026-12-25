@@ -334,6 +334,27 @@ stores and writes what it measured for time it owned:
   (steps, sleep, derived values) are flushed would name the new strap for them. Tagged rows (heart
   rate, SpO₂, respiratory rate, temperature) always name their own strap.
 
+## SpO₂ smoothing (optional, off by default)
+
+Profile ▸ Apple Health ▸ "Smooth blood oxygen" (`SpO2SmoothingDefaults`). With it on, Health gets at
+most one SpO₂ sample per half hour: the average of the stored readings of the two hours up to the last
+reading in that half hour, stamped there, written once a later reading has synced. No reading is
+judged bad or dropped; a stray one is softened and a low that lasts stays low. A brief drop is
+softened too. The app's store, charts and alerts keep every reading, and SpO₂ is exempt from the
+30-day prune while the switch is on. Samples already in Health are not rewritten
+(`SpO2ExportSmoothing`, `HealthKitWriter+SpO2Smoothing.swift`).
+
+## HRV quality filter (optional, off by default)
+
+Profile ▸ Apple Health ▸ "Only send high-quality HRV" (`HRVFilterDefaults`). With it on, both HRV copies
+(regular and Recovery HRV) get only readings whose ring confidence byte `[6]` is at least 9
+(`HRVExportFilter.minimumScore`); the value is never a reason to leave one out. An unscored ring reading
+(synced before scores were kept) is left out too, so a backlog can't arrive unfiltered; the Helio
+Strap reports no score and is not filtered. A left-out reading moves the Health watermark, so
+turning the switch off does not backfill it. The app keeps every reading, and HRV is exempt from the
+30-day prune while the switch is on. 🟡 One Gen 2 Air wearer: almost no awake reading scores 9, so
+little daytime HRV reaches Health.
+
 ## User-entered logs
 
 Not everything we write comes from the ring. These types carry what the **user typed**,
@@ -615,8 +636,9 @@ reused for another algorithm. A new write site is classified in the table below 
 | `vo2Max` | 1 | VO₂ max estimate (ACSM + Swain, docs/TRAINING_METRICS.md) |
 | `cardioRecovery` | 1 | Cardio Recovery, the one-minute heart-rate drop (decision 82) |
 | `bloodPressure` | 1 | The blood-pressure estimate from the ring's PPG calibration |
+| `spo2Smoothing` | 1 | Optional two-hour rolling SpO₂ average, one value per half hour |
 
-**Write-site inventory (118c).** 30 rows, the same list `HealthAlgorithmVersionSourceScanTests`
+**Write-site inventory (118c).** 31 rows, the same list `HealthAlgorithmVersionSourceScanTests`
 pins. "Conditional" means the site is derived or not
 depending on the data; both branches are tested in `HealthAlgorithmVersionTests`.
 
@@ -652,8 +674,9 @@ depending on the data; both branches are tested in `HealthAlgorithmVersionTests`
 | 28 | `Helio/StrapWorkoutSupport.swift:144` | strap indoor distance | conditional: typed or step estimate | `indoorWorkoutDistance` for the estimate |
 | 29 | `Helio/StrapWorkoutSupport.swift:158` | strap workout-mode extras (`StrapWorkoutMetadata`, the strap's swings and kcal) | workout | none |
 | 30 | `Helio/StrapWorkoutSupport.swift:230` (`saveCardioRecovery`) | Cardio Recovery | derived | `cardioRecovery` |
+| 31 | `Health/HealthKitWriter+SpO2Smoothing.swift` (`smoothedSpO2Sample`) | smoothed `.oxygenSaturation`, only with the setting on | derived | `spo2Smoothing` |
 
-(30 rows: the 29 constructor and builder sites plus the forwarding seam at row 24. The recovery
+(31 rows: the 30 constructor and builder sites plus the forwarding seam at row 24. The recovery
 heart-rate readings after a strap workout go through row 3 as `.heartRate`, so they are device
 readings with no key.)
 
